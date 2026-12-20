@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculadora de Energia para o Comércio</title>
+<meta name="description" content="Calculadora gratuita: descubra quanto a sua loja gasta de energia por ano e quanto economiza desligando os equipamentos fora do horário.">
+<style>
+  :root {
+    --verde: #1f6f4a;
+    --verde-escuro: #154d34;
+    --verde-claro: #e8f4ee;
+    --amarelo: #f4b740;
+    --texto: #1d2420;
+    --texto-suave: #5b665f;
+    --borda: #d6ded9;
+    --fundo: #f6f8f7;
+    --branco: #ffffff;
+    --erro: #b3261e;
+    --raio: 12px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--texto);
+    background: var(--fundo);
+    line-height: 1.5;
+  }
+  header {
+    background: var(--verde);
+    color: var(--branco);
+    padding: 32px 20px 28px;
+  }
+  .container { max-width: 980px; margin: 0 auto; }
+  header h1 { margin: 0 0 8px; font-size: clamp(1.5rem, 4vw, 2.1rem); line-height: 1.2; }
+  header p { margin: 0; max-width: 640px; opacity: .92; }
+  .selo {
+    display: inline-block;
+    margin-bottom: 12px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.16);
+    font-size: .8rem;
+    font-weight: 600;
+    letter-spacing: .02em;
+  }
+  main { padding: 24px 20px 48px; }
+  section.cartao {
+    background: var(--branco);
+    border: 1px solid var(--borda);
+    border-radius: var(--raio);
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+  h2 { margin: 0 0 4px; font-size: 1.2rem; }
+  .ajuda { margin: 0 0 16px; color: var(--texto-suave); font-size: .92rem; }
+  .linha-config {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+  }
+  label { display: block; font-weight: 600; font-size: .9rem; margin-bottom: 4px; }
+  .dica-campo { display: block; font-weight: 400; color: var(--texto-suave); font-size: .8rem; }
+  input, select {
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid var(--borda);
+    border-radius: 8px;
+    font: inherit;
+    background: var(--branco);
+    color: var(--texto);
+  }
+  input:focus, select:focus, button:focus-visible {
+    outline: 3px solid rgba(31,111,74,.35);
+    outline-offset: 1px;
+    border-color: var(--verde);
+  }
+  input.invalido { border-color: var(--erro); background: #fdf2f1; }
+  .atalhos { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  button {
+    font: inherit;
+    cursor: pointer;
+    border-radius: 8px;
+    border: 1px solid var(--verde);
+    background: var(--branco);
+    color: var(--verde);
+    padding: 7px 12px;
+    font-size: .88rem;
+    font-weight: 600;
+  }
+  button:hover { background: var(--verde-claro); }
+  button.principal { background: var(--verde); color: var(--branco); }
+  button.principal:hover { background: var(--verde-escuro); }
+  button.discreto { border-color: var(--borda); color: var(--texto-suave); }
+  button.remover {
+    border: none;
+    background: transparent;
+    color: var(--texto-suave);
+    padding: 6px 8px;
+    font-size: 1.1rem;
+    line-height: 1;
+  }
+  button.remover:hover { color: var(--erro); background: #fdf2f1; }
+  .tabela-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; min-width: 720px; }
+  th, td { padding: 8px 6px; text-align: left; vertical-align: middle; }
+  th {
+    font-size: .78rem;
+    text-transform: uppercase;
+    letter-spacing: .03em;
+    color: var(--texto-suave);
+    border-bottom: 1px solid var(--borda);
+  }
+  tbody tr + tr td { border-top: 1px solid #eef2ef; }
+  td.num, th.num { text-align: right; }
+  td input { padding: 7px 8px; }
+  td.col-nome { min-width: 190px; }
+  td.col-curta { width: 96px; }
+  .vazio {
+    text-align: center;
+    color: var(--texto-suave);
+    padding: 24px 8px;
+    font-size: .92rem;
+  }
+  .acoes-tabela { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .resultados {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .indicador {
+    border: 1px solid var(--borda);
+    border-radius: 10px;
+    padding: 14px;
+  }
+  .indicador .rotulo { font-size: .82rem; color: var(--texto-suave); font-weight: 600; }
+  .indicador .valor { font-size: 1.45rem; font-weight: 700; margin-top: 2px; }
+  .indicador .sub { font-size: .85rem; color: var(--texto-suave); }
+  .indicador.destaque { background: var(--verde); border-color: var(--verde); color: var(--branco); }
+  .indicador.destaque .rotulo, .indicador.destaque .sub { color: rgba(255,255,255,.85); }
+  .barras { margin: 6px 0 18px; }
+  .barra-linha { display: grid; grid-template-columns: 70px 1fr 140px; gap: 10px; align-items: center; margin-bottom: 8px; font-size: .88rem; }
+  .barra-fundo { background: #edf1ee; border-radius: 6px; height: 18px; overflow: hidden; }
+  .barra { height: 100%; border-radius: 6px; transition: width .3s ease; }
+  .barra.antes { background: #9aa8a0; }
+  .barra.depois { background: var(--verde); }
+  .barra-linha .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .mensagem {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--verde-claro);
+    color: var(--verde-escuro);
+    font-size: .9rem;
+    display: none;
+  }
+  .mensagem.visivel { display: block; }
+  .dicas { margin: 0; padding-left: 20px; }
+  .dicas li { margin-bottom: 6px; }
+  .formula {
+    background: var(--fundo);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+    font-size: .88rem;
+    overflow-x: auto;
+  }
+  footer {
+    border-top: 1px solid var(--borda);
+    padding: 20px;
+    color: var(--texto-suave);
+    font-size: .85rem;
+    text-align: center;
+  }
+  @media (max-width: 680px) {
+    table { min-width: 0; }
+    thead { display: none; }
+    tbody tr[data-id] {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 10px;
+      padding: 12px 0;
+      position: relative;
+    }
+    tbody tr + tr td { border-top: none; }
+    tbody tr[data-id] + tr[data-id] { border-top: 1px solid var(--borda); }
+    tbody tr[data-id] td { padding: 0; width: auto; }
+    tbody tr[data-id] td::before {
+      content: attr(data-label);
+      display: block;
+      font-size: .75rem;
+      font-weight: 600;
+      color: var(--texto-suave);
+      margin-bottom: 2px;
+    }
+    tbody tr[data-id] td.col-nome { grid-column: 1 / -1; padding-right: 40px; min-width: 0; }
+    tbody tr[data-id] td.num { text-align: left; grid-column: 1 / -1; font-weight: 600; }
+    tbody tr[data-id] td.col-remover { position: absolute; top: 12px; right: 0; }
+    tbody tr[data-id] td.col-remover::before { content: none; }
+  }
+  @media (max-width: 560px) {
+    .barra-linha { grid-template-columns: 56px 1fr; }
+    .barra-linha .num { grid-column: 1 / -1; text-align: left; }
+  }
+  @media print {
+    header { background: none; color: var(--texto); padding: 0 0 12px; }
+    .selo { background: none; border: 1px solid var(--borda); }
+    .atalhos, .acoes-tabela, button.remover, #secao-dicas, footer button { display: none !important; }
+    section.cartao { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="container">
+    <span class="selo">ODS 12 · Consumo e Produção Responsáveis · Meta 12.2</span>
+    <h1>Calculadora de Energia para o Comércio</h1>
+    <p>Descubra quanto a sua loja gasta de energia por ano e quanto economiza desligando os equipamentos fora do horário. Gratuita, sem cadastro: os dados ficam só no seu navegador.</p>
+  </div>
+</header>
+
+<main class="container">
+
+  <section class="cartao" aria-labelledby="t-config">
+    <h2 id="t-config">1. Dados da loja</h2>
+    <p class="ajuda">O valor do kWh está na conta de luz: divida o valor total da conta pelo consumo do mês em kWh.</p>
+    <div class="linha-config">
+      <div>
+        <label for="tarifa">Valor do kWh (R$)
+          <span class="dica-campo">Ex.: 0,95</span>
+        </label>
+        <input id="tarifa" inputmode="decimal" autocomplete="off" value="0,95">
+      </div>
+      <div>
+        <label for="dias">Dias de funcionamento por semana
+          <span class="dica-campo">Equipamentos ligados 24 h contam os 7 dias</span>
+        </label>
+        <select id="dias">
+          <option value="5">5 dias</option>
+          <option value="6" selected>6 dias</option>
+          <option value="7">7 dias</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <section class="cartao" aria-labelledby="t-equip">
+    <h2 id="t-equip">2. Equipamentos</h2>
+    <p class="ajuda">Toque num atalho para adicionar um equipamento com a potência típica, ou adicione um em branco. Depois, preencha as horas por dia que ele fica ligado hoje e as horas depois da mudança. Sempre que puder, confira os watts na etiqueta do aparelho.</p>
+
+    <div class="atalhos" id="atalhos" aria-label="Atalhos de equipamentos"></div>
+
+    <div class="tabela-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Equipamento</th>
+            <th scope="col" class="num">Potência (W)</th>
+            <th scope="col" class="num">Qtd.</th>
+            <th scope="col" class="num">Horas/dia hoje</th>
+            <th scope="col" class="num">Horas/dia depois</th>
+            <th scope="col" class="num">Economia/ano</th>
+            <th scope="col"><span class="visually-hidden" style="position:absolute;left:-9999px">Remover</span></th>
+          </tr>
+        </thead>
+        <tbody id="corpo-tabela"></tbody>
+      </table>
+    </div>
+
+    <div class="acoes-tabela">
+      <button type="button" id="btn-adicionar" class="principal">+ Adicionar equipamento</button>
+      <button type="button" id="btn-exemplo">Carregar exemplo da aula</button>
+      <button type="button" id="btn-limpar" class="discreto">Limpar tudo</button>
+    </div>
+  </section>
+
+  <section class="cartao" aria-labelledby="t-result" aria-live="polite">
+    <h2 id="t-result">3. Resultado</h2>
+    <p class="ajuda">Estimativa anual, considerando o funcionamento informado.</p>
+
+    <div class="resultados">
+      <div class="indicador">
+        <div class="rotulo">Consumo hoje</div>
+        <div class="valor" id="r-kwh-antes">0 kWh</div>
+        <div class="sub" id="r-rs-antes">R$ 0,00 por ano</div>
+      </div>
+      <div class="indicador">
+        <div class="rotulo">Consumo depois</div>
+        <div class="valor" id="r-kwh-depois">0 kWh</div>
+        <div class="sub" id="r-rs-depois">R$ 0,00 por ano</div>
+      </div>
+      <div class="indicador destaque">
+        <div class="rotulo">Economia por ano</div>
+        <div class="valor" id="r-rs-economia">R$ 0,00</div>
+        <div class="sub" id="r-kwh-economia">0 kWh · 0% a menos</div>
+      </div>
+    </div>
+
+    <div class="barras" aria-hidden="true">
+      <div class="barra-linha">
+        <span>Hoje</span>
+        <div class="barra-fundo"><div class="barra antes" id="barra-antes" style="width:0%"></div></div>
+        <span class="num" id="barra-antes-txt">0 kWh</span>
+      </div>
+      <div class="barra-linha">
+        <span>Depois</span>
+        <div class="barra-fundo"><div class="barra depois" id="barra-depois" style="width:0%"></div></div>
+        <span class="num" id="barra-depois-txt">0 kWh</span>
+      </div>
+    </div>
+
+    <div class="acoes-tabela">
+      <button type="button" id="btn-copiar" class="principal">Copiar resumo</button>
+      <button type="button" id="btn-imprimir">Imprimir ou salvar em PDF</button>
+    </div>
+    <div class="mensagem" id="mensagem" role="status"></div>
+  </section>
+
+  <section class="cartao" id="secao-dicas" aria-labelledby="t-dicas">
+    <h2 id="t-dicas">Como economizar sem gastar nada</h2>
+    <ul class="dicas">
+      <li><strong>Checklist de fechamento:</strong> computador, monitor, impressora, ar-condicionado e luzes desligados ao sair.</li>
+      <li><strong>Desligamento automático:</strong> configure o computador para apagar a tela após alguns minutos sem uso e suspender depois de meia hora.</li>
+      <li><strong>Vitrine com horário:</strong> um temporizador de tomada apaga a vitrine sozinho num horário definido.</li>
+      <li><strong>Filtro de linha com botão:</strong> aparelhos em modo de espera continuam gastando. Desligar o filtro corta esse consumo.</li>
+    </ul>
+    <h2 style="margin-top:18px">Como o cálculo é feito</h2>
+    <p class="ajuda" style="margin-bottom:8px">Para cada equipamento:</p>
+    <div class="formula">kWh por ano = potência (W) × quantidade × horas por dia × dias por ano ÷ 1000<br>dias por ano = dias por semana × 365 ÷ 7<br>economia (R$) = (kWh hoje − kWh depois) × valor do kWh</div>
+    <p class="ajuda" style="margin:10px 0 0">Os valores dos atalhos são típicos e servem de ponto de partida. A potência real está na etiqueta de cada aparelho. O compressor do ar-condicionado liga e desliga sozinho, então o consumo médio real costuma ficar abaixo da potência da etiqueta. Para afinar o cálculo, compare o resultado com o consumo mensal da sua conta de luz.</p>
+  </section>
+
+</main>
+
+<footer>
+  Atividade de extensão · Análise e Desenvolvimento de Sistemas · ODS 12, meta 12.2<br>
+  Desenvolvido por Diego Genske Siqueira · Pelotas/RS
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  var CHAVE = "calculadora-energia-comercio-v1";
+
+  var ATALHOS = [
+    { nome: "Computador de mesa", potencia: 150 },
+    { nome: "Notebook", potencia: 50 },
+    { nome: "Monitor", potencia: 25 },
+    { nome: "Impressora", potencia: 30 },
+    { nome: "Ar-condicionado 9.000 BTU", potencia: 850 },
+    { nome: "Ar-condicionado 12.000 BTU", potencia: 1100 },
+    { nome: "Ar-condicionado 18.000 BTU", potencia: 1650 },
+    { nome: "Ar-condicionado 24.000 BTU", potencia: 2200 },
+    { nome: "Ar-condicionado 30.000 BTU", potencia: 2700 },
+    { nome: "Lâmpada LED", potencia: 10 },
+    { nome: "Lâmpada fluorescente", potencia: 32 },
+    { nome: "Roteador de internet", potencia: 10 },
+    { nome: "Televisão", potencia: 100 }
+  ];
+
+  var estado = carregar() || { tarifa: "0,95", dias: "6", itens: [] };
+
+  var el = {
+    tarifa: document.getElementById("tarifa"),
+    dias: document.getElementById("dias"),
+    corpo: document.getElementById("corpo-tabela"),
+    atalhos: document.getElementById("atalhos"),
+    msg: document.getElementById("mensagem")
+  };
+
+  var fmtNum = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
+  var fmtNum1 = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
+  var fmtRS = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+
+  function lerNumero(texto) {
+    if (texto === null || texto === undefined) return NaN;
+    var s = String(texto).trim().replace(/\s/g, "");
+    if (s === "") return NaN;
+    if (s.indexOf(",") !== -1) s = s.replace(/\./g, "").replace(",", ".");
+    var n = Number(s);
+    return isFinite(n) ? n : NaN;
+  }
+
+  function diasPorAno() {
+    var d = lerNumero(estado.dias);
+    if (!(d >= 1 && d <= 7)) d = 6;
+    return d * 365 / 7;
+  }
+
+  function calcularItem(item) {
+    var p = lerNumero(item.potencia);
+    var q = lerNumero(item.quantidade);
+    var hA = lerNumero(item.horasAntes);
+    var hD = lerNumero(item.horasDepois);
+    var valido = p >= 0 && q >= 0 && hA >= 0 && hA <= 24 && hD >= 0 && hD <= 24;
+    if (!valido) return { valido: false, antes: 0, depois: 0 };
+    var dias = diasPorAno();
+    return {
+      valido: true,
+      antes: p * q * hA * dias / 1000,
+      depois: p * q * hD * dias / 1000
+    };
+  }
+
+  function salvar() {
+    try { localStorage.setItem(CHAVE, JSON.stringify(estado)); } catch (e) { /* navegador sem armazenamento: segue sem salvar */ }
+  }
+
+  function carregar() {
+    try {
+      var bruto = localStorage.getItem(CHAVE);
+      if (!bruto) return null;
+      var obj = JSON.parse(bruto);
+      if (!obj || !Array.isArray(obj.itens)) return null;
+      return obj;
+    } catch (e) { return null; }
+  }
+
+  function novoId() {
+    return "i" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  }
+
+  function adicionar(nome, potencia, horasAntes, horasDepois, quantidade) {
+    estado.itens.push({
+      id: novoId(),
+      nome: nome || "",
+      potencia: potencia === undefined ? "" : String(potencia).replace(".", ","),
+      quantidade: quantidade === undefined ? "1" : String(quantidade),
+      horasAntes: horasAntes === undefined ? "" : String(horasAntes),
+      horasDepois: horasDepois === undefined ? "" : String(horasDepois)
+    });
+    salvar();
+    desenharTabela();
+    atualizar();
+    var campos = el.corpo.querySelectorAll("tr:last-child input");
+    if (campos.length) campos[nome ? 1 : 0].focus();
+  }
+
+  var DICAS = { nome: "Ex.: Computador", potencia: "Ex.: 150", quantidade: "1", horasAntes: "Ex.: 9", horasDepois: "Ex.: 8" };
+
+  function criarInput(item, campo, rotulo, numerico) {
+    var input = document.createElement("input");
+    input.value = item[campo];
+    input.placeholder = DICAS[campo] || "";
+    input.setAttribute("aria-label", rotulo);
+    input.autocomplete = "off";
+    if (numerico) input.inputMode = "decimal";
+    input.addEventListener("input", function () {
+      item[campo] = input.value;
+      salvar();
+      atualizar();
+    });
+    input.dataset.campo = campo;
+    return input;
+  }
+
+  function desenharTabela() {
+    el.corpo.innerHTML = "";
+    if (estado.itens.length === 0) {
+      var tr = document.createElement("tr");
+      var td = document.createElement("td");
+      td.colSpan = 7;
+      td.className = "vazio";
+      td.textContent = "Nenhum equipamento ainda. Use os atalhos acima ou o botão Adicionar equipamento.";
+      tr.appendChild(td);
+      el.corpo.appendChild(tr);
+      return;
+    }
+    estado.itens.forEach(function (item) {
+      var tr = document.createElement("tr");
+      tr.dataset.id = item.id;
+
+      var cNome = document.createElement("td");
+      cNome.className = "col-nome";
+      cNome.appendChild(criarInput(item, "nome", "Nome do equipamento", false));
+
+      var cPot = document.createElement("td");
+      cPot.className = "col-curta";
+      cPot.appendChild(criarInput(item, "potencia", "Potência em watts", true));
+
+      var cQtd = document.createElement("td");
+      cQtd.className = "col-curta";
+      cQtd.appendChild(criarInput(item, "quantidade", "Quantidade", true));
+
+      var cHA = document.createElement("td");
+      cHA.className = "col-curta";
+      cHA.appendChild(criarInput(item, "horasAntes", "Horas por dia hoje", true));
+
+      var cHD = document.createElement("td");
+      cHD.className = "col-curta";
+      cHD.appendChild(criarInput(item, "horasDepois", "Horas por dia depois", true));
+
+      var cEco = document.createElement("td");
+      cEco.className = "num";
+      cEco.dataset.economia = "1";
+
+      var cRem = document.createElement("td");
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "remover";
+      btn.textContent = "×";
+      btn.title = "Remover equipamento";
+      btn.setAttribute("aria-label", "Remover " + (item.nome || "equipamento"));
+      btn.addEventListener("click", function () {
+        estado.itens = estado.itens.filter(function (x) { return x.id !== item.id; });
+        salvar();
+        desenharTabela();
+        atualizar();
+      });
+      cRem.appendChild(btn);
+
+      cRem.className = "col-remover";
+      cNome.dataset.label = "Equipamento";
+      cPot.dataset.label = "Potência (W)";
+      cQtd.dataset.label = "Quantidade";
+      cHA.dataset.label = "Horas/dia hoje";
+      cHD.dataset.label = "Horas/dia depois";
+      cEco.dataset.label = "Economia por ano";
+      [cNome, cPot, cQtd, cHA, cHD, cEco, cRem].forEach(function (c) { tr.appendChild(c); });
+      el.corpo.appendChild(tr);
+    });
+  }
+
+  function totais() {
+    var antes = 0, depois = 0;
+    estado.itens.forEach(function (item) {
+      var r = calcularItem(item);
+      antes += r.antes;
+      depois += r.depois;
+    });
+    var tarifa = lerNumero(estado.tarifa);
+    if (!(tarifa >= 0)) tarifa = 0;
+    return {
+      antes: antes,
+      depois: depois,
+      economia: antes - depois,
+      rsAntes: antes * tarifa,
+      rsDepois: depois * tarifa,
+      rsEconomia: (antes - depois) * tarifa,
+      tarifa: tarifa
+    };
+  }
+
+  function texto(id, valor) { document.getElementById(id).textContent = valor; }
+
+  function atualizar() {
+    var tarifaValida = lerNumero(estado.tarifa) >= 0;
+    el.tarifa.classList.toggle("invalido", !tarifaValida);
+
+    var linhas = el.corpo.querySelectorAll("tr[data-id]");
+    linhas.forEach(function (tr) {
+      var item = estado.itens.filter(function (x) { return x.id === tr.dataset.id; })[0];
+      if (!item) return;
+      var r = calcularItem(item);
+      tr.querySelectorAll("input").forEach(function (inp) {
+        var campo = inp.dataset.campo;
+        if (campo === "nome") return;
+        if (inp.value.trim() === "") { inp.classList.remove("invalido"); return; }
+        var n = lerNumero(inp.value);
+        var ok = n >= 0 && (campo.indexOf("horas") === 0 ? n <= 24 : true);
+        inp.classList.toggle("invalido", !ok);
+      });
+      var celula = tr.querySelector("td[data-economia]");
+      var vazio = ["potencia", "quantidade", "horasAntes", "horasDepois"].some(function (c) { return String(item[c]).trim() === ""; });
+      if (vazio) {
+        celula.textContent = "preencha";
+      } else if (!r.valido) {
+        celula.textContent = "confira";
+      } else {
+        var t = lerNumero(estado.tarifa);
+        var eco = r.antes - r.depois;
+        celula.textContent = fmtNum.format(eco) + " kWh" + (t >= 0 ? " · " + fmtRS.format(eco * t) : "");
+      }
+    });
+
+    var t = totais();
+    var pct = t.antes > 0 ? (t.economia / t.antes) * 100 : 0;
+    texto("r-kwh-antes", fmtNum.format(t.antes) + " kWh");
+    texto("r-rs-antes", fmtRS.format(t.rsAntes) + " por ano");
+    texto("r-kwh-depois", fmtNum.format(t.depois) + " kWh");
+    texto("r-rs-depois", fmtRS.format(t.rsDepois) + " por ano");
+    texto("r-rs-economia", fmtRS.format(t.rsEconomia));
+    texto("r-kwh-economia", fmtNum.format(t.economia) + " kWh · " + fmtNum1.format(pct) + "% a menos");
+
+    var maior = Math.max(t.antes, t.depois, 0.0001);
+    document.getElementById("barra-antes").style.width = (t.antes / maior * 100) + "%";
+    document.getElementById("barra-depois").style.width = (t.depois / maior * 100) + "%";
+    texto("barra-antes-txt", fmtNum.format(t.antes) + " kWh");
+    texto("barra-depois-txt", fmtNum.format(t.depois) + " kWh");
+  }
+
+  function resumoTexto() {
+    var t = totais();
+    var linhas = [];
+    linhas.push("Calculadora de Energia para o Comércio");
+    linhas.push("Valor do kWh: " + fmtRS.format(t.tarifa) + " · Funcionamento: " + estado.dias + " dias por semana");
+    linhas.push("");
+    estado.itens.forEach(function (item) {
+      var r = calcularItem(item);
+      if (!r.valido) return;
+      linhas.push("- " + (item.nome || "Equipamento") + " (" + item.potencia + " W × " + item.quantidade + "): " +
+        item.horasAntes + " h/dia → " + item.horasDepois + " h/dia = economia de " +
+        fmtNum.format(r.antes - r.depois) + " kWh por ano");
+    });
+    linhas.push("");
+    linhas.push("Consumo hoje: " + fmtNum.format(t.antes) + " kWh por ano (" + fmtRS.format(t.rsAntes) + ")");
+    linhas.push("Consumo depois: " + fmtNum.format(t.depois) + " kWh por ano (" + fmtRS.format(t.rsDepois) + ")");
+    linhas.push("Economia: " + fmtNum.format(t.economia) + " kWh e " + fmtRS.format(t.rsEconomia) + " por ano");
+    linhas.push("");
+    linhas.push("Calcule a sua: " + location.href.split("#")[0]);
+    return linhas.join("\n");
+  }
+
+  function mostrarMensagem(txt) {
+    el.msg.textContent = txt;
+    el.msg.classList.add("visivel");
+    clearTimeout(mostrarMensagem.t);
+    mostrarMensagem.t = setTimeout(function () { el.msg.classList.remove("visivel"); }, 4000);
+  }
+
+  function copiar() {
+    var txt = resumoTexto();
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(txt).then(function () {
+        mostrarMensagem("Resumo copiado. Cole no WhatsApp, no e-mail ou onde quiser.");
+      }, function () { copiarAlternativo(txt); });
+    } else {
+      copiarAlternativo(txt);
+    }
+  }
+
+  function copiarAlternativo(txt) {
+    var area = document.createElement("textarea");
+    area.value = txt;
+    area.setAttribute("readonly", "");
+    area.style.position = "absolute";
+    area.style.left = "-9999px";
+    document.body.appendChild(area);
+    area.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    document.body.removeChild(area);
+    mostrarMensagem(ok ? "Resumo copiado. Cole no WhatsApp, no e-mail ou onde quiser." : "Não foi possível copiar automaticamente neste navegador.");
+  }
+
+  // Atalhos
+  ATALHOS.forEach(function (a) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.textContent = "+ " + a.nome + " (" + fmtNum.format(a.potencia) + " W)";
+    b.addEventListener("click", function () { adicionar(a.nome, a.potencia); });
+    el.atalhos.appendChild(b);
+  });
+
+  // Configuração
+  el.tarifa.value = estado.tarifa;
+  el.dias.value = estado.dias;
+  el.tarifa.addEventListener("input", function () { estado.tarifa = el.tarifa.value; salvar(); atualizar(); });
+  el.dias.addEventListener("change", function () { estado.dias = el.dias.value; salvar(); atualizar(); });
+
+  document.getElementById("btn-adicionar").addEventListener("click", function () { adicionar("", undefined); });
+  document.getElementById("btn-exemplo").addEventListener("click", function () {
+    estado.dias = "7";
+    el.dias.value = "7";
+    estado.itens = [];
+    adicionar("Computador de 300 W (exemplo da aula)", 300, 24, 8, 1);
+    mostrarMensagem("Exemplo da aula: 300 W ligado 24 h por dia gasta 2.628 kWh por ano; ligado 8 h, 876 kWh.");
+  });
+  document.getElementById("btn-limpar").addEventListener("click", function () {
+    if (estado.itens.length && !window.confirm("Apagar todos os equipamentos da lista?")) return;
+    estado.itens = [];
+    salvar();
+    desenharTabela();
+    atualizar();
+  });
+  document.getElementById("btn-copiar").addEventListener("click", copiar);
+  document.getElementById("btn-imprimir").addEventListener("click", function () { window.print(); });
+
+  desenharTabela();
+  atualizar();
+})();
+</script>
+</body>
+</html>
